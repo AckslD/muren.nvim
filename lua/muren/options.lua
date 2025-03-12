@@ -1,5 +1,9 @@
 local M = {}
 
+local curr_window = vim.api.nvim_get_current_win()
+local win_width = vim.api.nvim_win_get_width(curr_window)
+local win_heigth = vim.api.nvim_win_get_height(curr_window)
+
 M.default = {
   -- general
   create_commands = true,
@@ -23,10 +27,10 @@ M.default = {
     do_redo = '<localleader>r',
   },
   -- ui sizes
-  patterns_width = 30,
-  patterns_height = 10,
+  patterns_width = math.floor(win_width * 0.25),
+  patterns_height = math.floor(win_heigth * 0.3),
   options_width = 20,
-  preview_height = 12,
+  preview_height = math.floor(win_heigth * 0.4),
   -- ui position
   anchor = 'center',
   vertical_offset = 0,
@@ -66,7 +70,7 @@ local check_anchor_value = function(anchor)
   if anchor == 'center' or vim.tbl_contains(anchor_positions, anchor) then
     return anchor
   end
-  vim.notify('Invalid anchor value: \'' .. anchor .. '\'', 3, {title = 'Muren'})
+  vim.notify('Invalid anchor value: \'' .. anchor .. '\'', 3, { title = 'Muren' })
   return 'center'
 end
 
@@ -86,7 +90,7 @@ M.populate = function(opts)
   M.values.buffer = vim.api.nvim_get_current_buf()
   M.values.dir = vim.fn.getcwd()
   M.values.ft = vim.api.nvim_get_current_buf()
-  M.values.total_width = 2 * M.values.patterns_width + M.values.options_width + 4
+  M.values.total_width = 2 * M.values.patterns_width + M.values.options_width + 2
   M.values.total_height = M.values.patterns_height + M.values.preview_height + 4
   M.values.vertical_anchor = match_anchor_pattern(anchor, 'top', 'bottom', 'row')
   M.values.horizontal_anchor = match_anchor_pattern(anchor, 'left', 'right', 'col')

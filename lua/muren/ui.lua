@@ -29,7 +29,7 @@ end
 local set_cursor_row = function(win, row)
   local buf = vim.api.nvim_win_get_buf(win)
   row = utils.clip_val(1, row, vim.api.nvim_buf_line_count(buf))
-  vim.api.nvim_win_set_cursor(win, {row, 0})
+  vim.api.nvim_win_set_cursor(win, { row, 0 })
 end
 
 local toggle_side = function()
@@ -125,7 +125,7 @@ end
 
 local buf_normal = function(buf, keys)
   vim.api.nvim_buf_call(buf, function()
-    vim.cmd.normal{vim.api.nvim_replace_termcodes(keys, true, false, true), bang = true}
+    vim.cmd.normal({ vim.api.nvim_replace_termcodes(keys, true, false, true), bang = true })
   end)
 end
 
@@ -139,7 +139,7 @@ end
 
 local format_cwd_preview_line = function(line, buf_info)
   local path = Path.new(buf_info.name):make_relative(vim.fn.getcwd())
-    -- NOTE a pity that make_relative does not return a new Path
+  -- NOTE a pity that make_relative does not return a new Path
   path = Path.new(path):shorten()
   return {
     highlights = {
@@ -154,12 +154,7 @@ local format_cwd_preview_line = function(line, buf_info)
         hl_group = options.values.hl.preview.cwd.lnum,
       },
     },
-    text = string.format(
-      '%s (%d): %s',
-      path,
-      buf_info.lnum,
-      line
-    )
+    text = string.format('%s (%d): %s', path, buf_info.lnum, line),
   }
 end
 
@@ -168,11 +163,7 @@ local update_preview = function()
     return
   end
   if options.values.filetype_in_preview and not options.values.cwd then
-    vim.api.nvim_buf_set_option(
-      bufs.preview,
-      'filetype',
-      vim.api.nvim_buf_get_option(options.values.buffer, 'filetype')
-    )
+    vim.bo[bufs.preview].filetype = vim.bo[options.values.buffer].filetype
   end
   local ui_lines = get_ui_lines()
   local relevant_line_nums = {}
@@ -208,31 +199,32 @@ local update_preview = function()
   vim.api.nvim_set_current_buf(current_buf)
 
   vim.api.nvim_buf_set_lines(bufs.preview, 0, -1, true, relevant_lines)
-  search.do_replace_with_patterns(
-    ui_lines.patterns,
-    ui_lines.replacements,
-    {
-      buffer = bufs.preview,
-      two_step = options.values.two_step,
-      all_on_line = options.values.all_on_line,
-      range = nil,
-    }
-  )
+  search.do_replace_with_patterns(ui_lines.patterns, ui_lines.replacements, {
+    buffer = bufs.preview,
+    two_step = options.values.two_step,
+    all_on_line = options.values.all_on_line,
+    range = nil,
+  })
   if options.values.cwd then
     local prefixed_lines = {}
     local highlights = {}
     for i, buf_info in ipairs(buf_info_per_idx) do
-      local format_spec = format_cwd_preview_line(
-        vim.api.nvim_buf_get_lines(bufs.preview, i - 1, i, true)[1],
-        buf_info
-      )
+      local format_spec =
+          format_cwd_preview_line(vim.api.nvim_buf_get_lines(bufs.preview, i - 1, i, true)[1], buf_info)
       table.insert(prefixed_lines, format_spec.text)
       table.insert(highlights, format_spec.highlights)
     end
     vim.api.nvim_buf_set_lines(bufs.preview, 0, -1, true, prefixed_lines)
     for line, hls in ipairs(highlights) do
       for _, hl_spec in ipairs(hls) do
-        vim.api.nvim_buf_add_highlight(bufs.preview, -1, hl_spec.hl_group, line - 1, hl_spec.col_start, hl_spec.col_end)
+        vim.api.nvim_buf_add_highlight(
+          bufs.preview,
+          -1,
+          hl_spec.hl_group,
+          line - 1,
+          hl_spec.col_start,
+          hl_spec.col_end
+        )
       end
     end
   end
@@ -282,17 +274,18 @@ local open_preview = function()
   local ui_positions = make_ui_positions(options.values)
   wins.preview = vim.api.nvim_open_win(bufs.preview, false, {
     relative = 'editor',
-    width = options.values.total_width - 2,
+    width = options.values.total_width,
     height = options.values.preview_height,
     row = ui_positions.preview.row,
     col = ui_positions.preview.col,
     style = 'minimal',
-    border = {"┏", "━" ,"┓", "┃", "┛", "━", "└", "┃"},
-    title = {{'preview', 'Comment'}},
+    border = { '┏', '━', '┓', '┃', '┛', '━', '└', '┃' },
+    title = { { 'preview', 'Comment' } },
     title_pos = 'center',
-    zindex = 10,
+    zindex = 12,
   })
   vim.api.nvim_win_set_option(wins.preview, 'wrap', false)
+  other_win[wins.preview] = wins.preview
   preview_open = true
 end
 
@@ -328,11 +321,11 @@ local toggle_option_under_cursor = function()
             return string.format('%d: %s', buf, vim.api.nvim_buf_get_name(buf))
           end,
         }, function(buf)
-            if buf then
-              options.values.buffer = buf
-              populate_options_buf()
-              update_preview()
-            end
+          if buf then
+            options.values.buffer = buf
+            populate_options_buf()
+            update_preview()
+          end
         end)
         return
       end
@@ -340,11 +333,11 @@ local toggle_option_under_cursor = function()
       if not options.values.cwd then
         options.values.cwd = true
       else
-        vim.ui.input({prompt = 'Pick dir', default = options.values.dir}, function(dir)
+        vim.ui.input({ prompt = 'Pick dir', default = options.values.dir }, function(dir)
           if dir then
             options.values.dir = dir
-              populate_options_buf()
-              update_preview()
+            populate_options_buf()
+            update_preview()
           end
         end)
         return
@@ -353,11 +346,11 @@ local toggle_option_under_cursor = function()
       if not options.values.cwd then
         options.values.cwd = true
       else
-        vim.ui.input({prompt = 'Pick pattern for files', default = options.values.files}, function(pattern)
+        vim.ui.input({ prompt = 'Pick pattern for files', default = options.values.files }, function(pattern)
           if pattern then
             options.values.files = pattern
-              populate_options_buf()
-              update_preview()
+            populate_options_buf()
+            update_preview()
           end
         end)
         return
@@ -385,11 +378,7 @@ end
 
 local do_replace = function()
   local lines = get_ui_lines()
-  last_edited_bufs = search.do_replace_with_patterns(
-    lines.patterns,
-    lines.replacements,
-    options.values
-  )
+  last_edited_bufs = search.do_replace_with_patterns(lines.patterns, lines.replacements, options.values)
   last_undoed_bufs = nil
 end
 
@@ -446,8 +435,8 @@ M.open = function(opts)
     row = ui_positions.patterns.row,
     col = ui_positions.patterns.col,
     style = 'minimal',
-    border = {"┏", "━" ,"┳", "┃", "┻", "━", "┗", "┃"},
-    title = {{'patterns', 'Number'}},
+    border = { '┏', '━', '┳', '┃', '┻', '━', '┗', '┃' },
+    title = { { 'patterns', 'Number' } },
     title_pos = 'center',
     zindex = 10,
   })
@@ -458,8 +447,8 @@ M.open = function(opts)
     row = ui_positions.replacements.row,
     col = ui_positions.replacements.col,
     style = 'minimal',
-    border = {"┳", "━" ,"┳", "┃", "┻", "━", "┻", "┃"},
-    title = {{'replacements', 'Number'}},
+    border = { '┳', '━', '┳', '┃', '┻', '━', '┻', '┃' },
+    title = { { 'replacements', 'Number' } },
     title_pos = 'center',
     zindex = 10,
   })
@@ -472,44 +461,52 @@ M.open = function(opts)
     row = ui_positions.options.row,
     col = ui_positions.options.col,
     style = 'minimal',
-    border = {"┳", "━" ,"┓", "┃", "┛", "━", "┻", "┃"},
-    title = {{'options', 'Comment'}},
+    border = { '┳', '━', '┓', '┃', '┛', '━', '┻', '┃' },
+    title = { { 'options', 'Comment' } },
     title_pos = 'center',
     zindex = 10,
   })
+  other_win[wins.options] = wins.options
+
   vim.api.nvim_win_set_option(wins.options, 'wrap', false)
   if options.values.preview then
     open_preview()
   end
 
   local keys = options.values.keys
-  for _, buf in ipairs({bufs.patterns, bufs.replacements, bufs.options}) do
-    vim.keymap.set('n', keys.close, M.close, {buffer = buf})
-    vim.keymap.set('n', keys.toggle_options_focus, toggle_options_focus, {buffer = buf})
-    vim.keymap.set('n', keys.do_undo, do_undo, {buffer = buf})
-    vim.keymap.set('n', keys.do_redo, do_redo, {buffer = buf})
-    vim.keymap.set('n', keys.scroll_preview_up, scroll_preview_up, {buffer = buf})
-    vim.keymap.set('n', keys.scroll_preview_down, scroll_preview_down, {buffer = buf})
+  for _, buf in ipairs({ bufs.patterns, bufs.replacements, bufs.options }) do
+    vim.keymap.set('n', keys.close, M.close, { buffer = buf })
+    vim.keymap.set('n', keys.toggle_options_focus, toggle_options_focus, { buffer = buf })
+    vim.keymap.set('n', keys.do_undo, do_undo, { buffer = buf })
+    vim.keymap.set('n', keys.do_redo, do_redo, { buffer = buf })
+    vim.keymap.set('n', keys.scroll_preview_up, scroll_preview_up, { buffer = buf })
+    vim.keymap.set('n', keys.scroll_preview_down, scroll_preview_down, { buffer = buf })
     vim.api.nvim_create_autocmd('WinClosed', {
-      callback = function() M.close() end,
+      callback = function()
+        M.close()
+      end,
       buffer = buf,
     })
   end
-  for _, buf in ipairs({bufs.patterns, bufs.replacements}) do
-    vim.keymap.set('n', keys.do_replace, do_replace, {buffer = buf})
-    vim.keymap.set('n', keys.toggle_side, toggle_side, {buffer = buf})
-    vim.api.nvim_create_autocmd({'TextChanged', 'TextChangedI'}, {
+  for _, buf in ipairs({ bufs.patterns, bufs.replacements }) do
+    vim.keymap.set('n', keys.do_replace, do_replace, { buffer = buf })
+    vim.keymap.set('n', keys.toggle_side, toggle_side, { buffer = buf })
+    vim.api.nvim_create_autocmd({ 'TextChanged', 'TextChangedI' }, {
       callback = update_preview,
       buffer = buf,
     })
   end
-  vim.keymap.set('n', keys.toggle_option_under_cursor, toggle_option_under_cursor, {buffer = bufs.options})
+  vim.keymap.set('n', keys.toggle_option_under_cursor, toggle_option_under_cursor, { buffer = bufs.options })
   vim.api.nvim_create_autocmd('CursorMoved', {
-    callback = function() align_cursor(wins.patterns) end,
+    callback = function()
+      align_cursor(wins.patterns)
+    end,
     buffer = bufs.patterns,
   })
   vim.api.nvim_create_autocmd('CursorMoved', {
-    callback = function() align_cursor(wins.replacements) end,
+    callback = function()
+      align_cursor(wins.replacements)
+    end,
     buffer = bufs.replacements,
   })
 end
